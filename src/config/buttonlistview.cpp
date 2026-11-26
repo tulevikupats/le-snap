@@ -6,6 +6,8 @@
 #include "utils/confighandler.h"
 
 #include <QListWidgetItem>
+#include <QStyle>
+#include <QStyleFactory>
 #include <algorithm>
 
 ButtonListView::ButtonListView(QWidget* parent)
@@ -13,6 +15,15 @@ ButtonListView::ButtonListView(QWidget* parent)
 {
     setMouseTracking(true);
     setFlow(QListWidget::TopToBottom);
+#if defined(Q_OS_MACOS)
+    // The native macOS style only paints the check indicator of the first
+    // item in this list, so the other rows look (and feel) uneditable. Fusion
+    // paints item check boxes reliably and follows the app palette.
+    static QStyle* fusion = QStyleFactory::create(QStringLiteral("Fusion"));
+    if (fusion != nullptr) {
+        setStyle(fusion);
+    }
+#endif
     initButtonList();
     updateComponents();
     connect(
@@ -37,7 +48,12 @@ void ButtonListView::initButtonList()
         QColor bgColor = this->palette().color(QWidget::backgroundRole());
         m_buttonItem->setIcon(tool->icon(bgColor, false));
 
-        m_buttonItem->setFlags(Qt::ItemIsUserCheckable);
+        // Enabled, but not ItemIsUserCheckable: the whole row toggles via
+        // itemClicked -> reverseItemCheck. With only ItemIsUserCheckable the
+        // item counted as disabled, which macOS draws as an invisible,
+        // unclickable checkbox. Adding UserCheckable as well would make a click
+        // on the box toggle twice (view + itemClicked) and cancel out.
+        m_buttonItem->setFlags(Qt::ItemIsEnabled);
         QColor foregroundColor =
           this->palette().color(QWidget::foregroundRole());
         m_buttonItem->setForeground(foregroundColor);

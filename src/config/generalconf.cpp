@@ -408,7 +408,7 @@ void GeneralConf::initCheckForUpdates()
 void GeneralConf::initAllowMultipleGuiInstances()
 {
     m_allowMultipleGuiInstances = new QCheckBox(
-      tr("Allow multiple flameshot GUI instances simultaneously"), this);
+      tr("Allow multiple Le Snap GUI instances simultaneously"), this);
     m_allowMultipleGuiInstances->setToolTip(
       tr("This allows you to take screenshots of Le Snap itself for example"));
     m_scrollAreaLayout->addWidget(m_allowMultipleGuiInstances);
@@ -420,8 +420,7 @@ void GeneralConf::initAllowMultipleGuiInstances()
 
 void GeneralConf::initAutoCloseIdleDaemon()
 {
-    m_autoCloseIdleDaemon =
-      new QCheckBox(tr("Close flameshot when idle"), this);
+    m_autoCloseIdleDaemon = new QCheckBox(tr("Close Le Snap when idle"), this);
     m_autoCloseIdleDaemon->setToolTip(tr(
       "Automatically close daemon (background process) when it is not needed"));
     m_scrollAreaLayout->addWidget(m_autoCloseIdleDaemon);
