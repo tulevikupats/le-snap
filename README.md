@@ -9,6 +9,7 @@
     </h1>
     <h4>Powerful yet simple to use screenshot software.</h4>
     <p><b>Le Snap is a fork of <a href="https://github.com/flameshot-org/flameshot">Flameshot</a> focused on macOS fixes.</b></p>
+    <p><sub>Building on macOS: run <code>packaging/macos/setup-local-signing.sh</code> once so rebuilds keep their Screen Recording permission.</sub></p>
   </p>
   <p>
     <a href="https://github.com/flameshot-org/flameshot/actions?query=workflow%3APackaging%28Linux%29">

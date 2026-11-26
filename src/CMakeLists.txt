@@ -471,44 +471,25 @@ if (APPLE)
     VERBATIM
     )
 
-# Always sign the app bundle (either with identity or ad hoc)
-    if(CODE_SIGN_IDENTITY AND NOT CODE_SIGN_IDENTITY STREQUAL "")
-        # Identity-based signing (requires Developer ID)
-        add_custom_command(TARGET flameshot POST_BUILD
-            COMMAND codesign --force --deep --sign "${CODE_SIGN_IDENTITY}" 
-                    --options runtime --timestamp "$<TARGET_BUNDLE_DIR:flameshot>"
-            COMMENT "Code signing app bundle with ${CODE_SIGN_IDENTITY}"
-        )
-    else()
-        # Ad hoc signing 
-        add_custom_command(TARGET flameshot POST_BUILD
-            COMMAND codesign --force --deep --sign - "$<TARGET_BUNDLE_DIR:flameshot>"
-            COMMENT "Ad hoc code signing app bundle (no identity required)"
-        )
-    endif()
+# Sign the bundle: Developer ID if CODE_SIGN_IDENTITY is set, else the local
+# certificate from packaging/macos/setup-local-signing.sh, else ad hoc.
+    set(LESNAP_SIGN_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/../packaging/macos/sign_app.sh)
    # Deploy Qt libraries and dependencies
    find_program(MACDEPLOYQT_EXECUTABLE macdeployqt HINTS ${Qt6_DIR}/../../../bin)
-    
+
    if(MACDEPLOYQT_EXECUTABLE)
        add_custom_command(TARGET flameshot POST_BUILD
            COMMAND ${MACDEPLOYQT_EXECUTABLE} "$<TARGET_BUNDLE_DIR:flameshot>" -verbose=2
            COMMENT "Deploying Qt libraries"
        )
-       
-       # Re-sign after macdeployqt (it modifies the bundle)
-       if(CODE_SIGN_IDENTITY AND NOT CODE_SIGN_IDENTITY STREQUAL "")
-           add_custom_command(TARGET flameshot POST_BUILD
-               COMMAND codesign --force --deep --sign "${CODE_SIGN_IDENTITY}" 
-                       --options runtime --timestamp "$<TARGET_BUNDLE_DIR:flameshot>"
-               COMMENT "Re-signing app bundle after Qt deployment"
-           )
-       else()
-           add_custom_command(TARGET flameshot POST_BUILD
-               COMMAND codesign --force --deep --sign - "$<TARGET_BUNDLE_DIR:flameshot>"
-               COMMENT "Re-signing app bundle after Qt deployment (ad hoc)"
-           )
-       endif()
-   else()
+   endif()
+   # Sign once, after macdeployqt (it modifies the bundle).
+   add_custom_command(TARGET flameshot POST_BUILD
+       COMMAND ${LESNAP_SIGN_SCRIPT} "$<TARGET_BUNDLE_DIR:flameshot>" "${CODE_SIGN_IDENTITY}"
+       COMMENT "Code signing app bundle"
+       VERBATIM
+   )
+   if(NOT MACDEPLOYQT_EXECUTABLE)
        message(WARNING "macdeployqt not found. App may not run on systems without Qt installed.")
    endif()
 
