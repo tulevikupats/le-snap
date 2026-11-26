@@ -10,6 +10,8 @@ on:
 
 jobs:
   build-and-deploy:
+    # Publishes to Flameshot's website repo; only upstream has that token.
+    if: github.repository == 'flameshot-org/flameshot'
     runs-on: ubuntu-22.04
     steps:
       - name: Install dependencies

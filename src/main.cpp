@@ -31,9 +31,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QSettings>
 #include <QLibraryInfo>
 #include <QNetworkProxyFactory>
+#include <QSettings>
 #include <QSharedMemory>
 #include <QTimer>
 #include <QTranslator>
@@ -151,12 +151,10 @@ void configureTranslation(QTranslator& translator, QTranslator& qtTranslator)
     if (!foundTranslation) {
         if (ConfigHandler().uiLanguage() == QStringLiteral("auto")) {
             QLocale l;
-            qWarning() << QStringLiteral(
-                            "No Le Snap translation found for %1")
+            qWarning() << QStringLiteral("No Le Snap translation found for %1")
                             .arg(l.uiLanguages().join(", "));
         } else {
-            qWarning() << QStringLiteral(
-                            "No Le Snap translation found for %1")
+            qWarning() << QStringLiteral("No Le Snap translation found for %1")
                             .arg(ConfigHandler().uiLanguage());
         }
     }
@@ -263,8 +261,7 @@ int main(int argc, char* argv[])
         setup_unix_signal_handlers();
         auto signalDaemon = SignalDaemon();
 #endif
-        auto kdsa =
-          KDSingleApplication(QStringLiteral("org.lesnap.LeSnap"));
+        auto kdsa = KDSingleApplication(QStringLiteral("org.lesnap.LeSnap"));
 
         if (!kdsa.isPrimaryInstance() &&
             !ConfigHandler().allowMultipleGuiInstances()) {

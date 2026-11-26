@@ -37,31 +37,32 @@ if (APPLE)
             COMMAND bash "-c" "mkdir -p \"${FLAMESHOT_ICONSET}\""
     )
 
+    # One execute_process per step: several COMMANDs in a single
+    # execute_process run concurrently as a pipeline, so iconutil used to
+    # start before sips had written the images and the .icns was never built.
+    set(LESNAP_ICON_SRC "${CMAKE_SOURCE_DIR}/data/img/app/lesnap-icon-1024.png")
+    foreach (size 16 32 128 256 512)
+        math(EXPR size2x "${size} * 2")
+        execute_process(COMMAND sips -z ${size} ${size} "${LESNAP_ICON_SRC}"
+                        --out "${FLAMESHOT_ICONSET}/icon_${size}x${size}.png"
+                        OUTPUT_QUIET)
+        execute_process(COMMAND sips -z ${size2x} ${size2x} "${LESNAP_ICON_SRC}"
+                        --out "${FLAMESHOT_ICONSET}/icon_${size}x${size}@2x.png"
+                        OUTPUT_QUIET)
+    endforeach ()
     execute_process(
-            COMMAND bash "-c" "sips -z 16 16     \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_16x16.png"
-            COMMAND bash "-c" "sips -z 32 32     \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_16x16@2x.png"
-            COMMAND bash "-c" "sips -z 32 32     \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_32x32.png"
-            COMMAND bash "-c" "sips -z 64 64     \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_32x32@2x.png"
-            COMMAND bash "-c" "sips -z 64 64     \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_64x64x.png"
-            COMMAND bash "-c" "sips -z 128 128   \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_64x64@2.png"
-            COMMAND bash "-c" "sips -z 128 128   \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_128x128.png"
-            COMMAND bash "-c" "sips -z 256 256   \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_128x128@2x.png"
-            COMMAND bash "-c" "sips -z 256 256   \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_256x256.png"
-            COMMAND bash "-c" "sips -z 512 512   \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_256x256@2x.png"
-            COMMAND bash "-c" "sips -z 512 512   \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_512x512.png"
-            COMMAND bash "-c" "sips -z 1024 1024 \"${CMAKE_SOURCE_DIR}\"/data/img/app/lesnap-icon-1024.png --out \"${FLAMESHOT_ICONSET}\"/icon_512x512@2x.png"
-
-            COMMAND bash "-c" "iconutil -o \"${FLAMESHOT_ICNS}\" -c icns \"${FLAMESHOT_ICONSET}\""
+        COMMAND iconutil -o "${FLAMESHOT_ICNS}" -c icns "${FLAMESHOT_ICONSET}"
     )
 
     execute_process(
         COMMAND bash "-c" "rm -R \"${FLAMESHOT_ICONSET}\""
     )
 
-    execute_process(
-        # copy icon from cache generated on the localhost if generation on CI failed
-        COMMAND bash "-c" "[[ -r '\"${FLAMESHOT_ICNS}\"' ]] || cp \"${CMAKE_SOURCE_DIR}\"/packaging/macos/lesnap.icns \"${FLAMESHOT_ICNS}\""
-    )
+    # Fall back to the committed .icns if generation failed (e.g. no sips).
+    if (NOT EXISTS "${FLAMESHOT_ICNS}")
+        configure_file("${CMAKE_SOURCE_DIR}/packaging/macos/lesnap.icns"
+                       "${FLAMESHOT_ICNS}" COPYONLY)
+    endif ()
 
     # Set application icon
     set(MACOSX_BUNDLE_ICON_FILE lesnap.icns)

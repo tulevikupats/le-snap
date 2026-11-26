@@ -149,10 +149,9 @@ CaptureWidget* Flameshot::gui(const CaptureRequest& req)
         // Activate before showing: otherwise the first click on the overlay
         // only activates the window and no selection starts.
         MacOSUtils::activateForCapture();
-        connect(m_captureWindow,
-                &QObject::destroyed,
-                this,
-                []() { MacOSUtils::restoreFocusAfterCapture(); });
+        connect(m_captureWindow, &QObject::destroyed, this, []() {
+            MacOSUtils::restoreFocusAfterCapture();
+        });
         if (ConfigHandler().useNativeFullscreen()) {
             m_captureWindow->showFullScreen();
         } else {
