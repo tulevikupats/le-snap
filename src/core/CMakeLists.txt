@@ -27,6 +27,11 @@ target_sources(flameshot PRIVATE
 endif ()
 endif ()
 
+if (APPLE)
+    target_sources(flameshot PRIVATE macosutils.h macosutils.mm)
+    target_link_libraries(flameshot "-framework AppKit" "-framework ServiceManagement")
+endif ()
+
 if (WIN32)
     target_sources(flameshot PRIVATE globalshortcutfilter.h globalshortcutfilter.cpp)
 endif ()

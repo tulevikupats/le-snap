@@ -264,14 +264,14 @@ void ShortcutsWidget::checkPrintScreenForcesSnipping()
     if (!isPrintScreenKeyForSnippingDisabled() &&
         !ConfigHandler().ignorePrntScrForcesSnipping()) {
         QMessageBox msgBox;
-        msgBox.setWindowTitle("Flameshot");
+        msgBox.setWindowTitle("Le Snap");
         msgBox.setIcon(QMessageBox::Question);
         msgBox.setText(tr("It seems, that Windows forces to open its screenshot"
                           " tool when the 'Print Screen' key is pressed. Would "
-                          "you like to disable this so that Flameshot can use "
+                          "you like to disable this so that Le Snap can use "
                           "the 'Print Screen' key?") +
                        "\n\n" +
-                       tr("Flameshot must be restarted for changes to take "
+                       tr("Le Snap must be restarted for changes to take "
                           "effect."));
         QPushButton* yesBtn = msgBox.addButton(QMessageBox::Yes);
         QPushButton* noBtn = msgBox.addButton(QMessageBox::No);

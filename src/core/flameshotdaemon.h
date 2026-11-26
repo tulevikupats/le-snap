@@ -34,7 +34,7 @@ public:
 
     void sendTrayNotification(
       const QString& text,
-      const QString& title = QStringLiteral("Flameshot Info"),
+      const QString& title = QStringLiteral("Le Snap Info"),
       const int timeout = 5000);
 
 #if defined(USE_KDSINGLEAPPLICATION) &&                                        \

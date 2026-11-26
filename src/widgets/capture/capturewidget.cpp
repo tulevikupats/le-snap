@@ -303,15 +303,19 @@ CaptureWidget::CaptureWidget(const CaptureRequest& req,
 
 CaptureWidget::~CaptureWidget()
 {
+    // Snapshot the offset first: leaving full screen below fires moveEvent,
+    // which would overwrite it with the restored window position and make a
+    // pinned capture jump away from where it was selected.
+    const QPoint widgetOffset = m_context.widgetOffset;
 #if defined(Q_OS_MACOS)
-    for (QWidget* widget : qApp->topLevelWidgets()) {
-        QString className(widget->metaObject()->className());
-        if (0 ==
-            className.compare(CaptureWidget::staticMetaObject.className())) {
-            widget->showNormal();
-            widget->hide();
-            break;
-        }
+    // A native full-screen window owns its own Space; leave full screen
+    // before the window goes away so macOS returns to the Space the user was
+    // on. Only do this when actually full screen: calling showNormal() on a
+    // window that is being destroyed re-shows it for a moment, which flashes
+    // the overlay and can re-activate the app mid-teardown.
+    if (isFullScreen()) {
+        showNormal();
+        hide();
     }
 #endif
     if (m_captureDone) {
@@ -323,7 +327,7 @@ CaptureWidget::~CaptureWidget()
         lastRegion.setRight(lastRegion.right() * scale);
         setLastRegion(lastRegion);
         QRect geometry(m_context.selection);
-        geometry.setTopLeft(geometry.topLeft() + m_context.widgetOffset);
+        geometry.moveTopLeft(geometry.topLeft() + widgetOffset);
         Flameshot::instance()->exportCapture(
           pixmap(), geometry, m_context.request);
     } else {
@@ -780,7 +784,7 @@ void CaptureWidget::paintEvent(QPaintEvent* paintEvent)
 
     if (!isActiveWindow()) {
         drawErrorMessage(
-          tr("Flameshot has lost focus. Keyboard shortcuts won't "
+          tr("Le Snap has lost focus. Keyboard shortcuts won't "
              "work until you click somewhere."),
           &painter);
     } else if (m_configError) {

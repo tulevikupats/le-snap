@@ -322,7 +322,35 @@ QPixmap ScreenGrabber::grabEntireDesktop(bool& ok, int preSelectedMonitor)
     const QRect geom = currentScreen->geometry();
     screenshot = currentScreen->grabWindow(
       wid, geom.x(), geom.y(), geom.width(), geom.height());
-    screenshot.setDevicePixelRatio(currentScreen->devicePixelRatio());
+    if (screenshot.isNull()) {
+        AbstractLogger::error() << tr("Unable to capture screen");
+        ok = false;
+        return QPixmap();
+    }
+    // Derive the DPR from the pixels actually captured rather than from
+    // QScreen::devicePixelRatio(). After a display is connected or removed,
+    // or the system wakes from sleep, the QScreen value can be stale while
+    // CoreGraphics returns the image at the display's real backing scale.
+    // Overriding the ratio with the stale value is what made the capture
+    // look zoomed in (or only cover part of the screen) until a restart.
+    if (geom.width() > 0) {
+        screenshot.setDevicePixelRatio(qreal(screenshot.width()) /
+                                       geom.width());
+    }
+    if (qEnvironmentVariableIsSet("LESNAP_DEBUG")) {
+        qWarning().noquote()
+          << QStringLiteral("[lesnap] screen=%1 geom=%2x%3+%4+%5 "
+                            "screenDpr=%6 image=%7x%8 imageDpr=%9")
+               .arg(currentScreen->name())
+               .arg(geom.width())
+               .arg(geom.height())
+               .arg(geom.x())
+               .arg(geom.y())
+               .arg(currentScreen->devicePixelRatio())
+               .arg(screenshot.width())
+               .arg(screenshot.height())
+               .arg(screenshot.devicePixelRatio());
+    }
     return screenshot;
 
 #elif defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)

@@ -60,6 +60,14 @@ PinWidget::PinWidget(const QPixmap& pixmap,
     new QShortcut(
       QKeySequence(closePinnedCaptureShortcut), this, SLOT(close()));
     new QShortcut(Qt::Key_Escape, this, SLOT(close()));
+    // Standard close/save keys (Cmd+W and Cmd+S on macOS). Skip close if it
+    // matches the configured shortcut, as two equal shortcuts are ambiguous
+    // and neither would fire.
+    if (!QKeySequence::keyBindings(QKeySequence::Close)
+           .contains(QKeySequence(closePinnedCaptureShortcut))) {
+        new QShortcut(QKeySequence::Close, this, SLOT(close()));
+    }
+    new QShortcut(QKeySequence::Save, this, SLOT(saveToFile()));
 
     qreal devicePixelRatio = 1;
     QScreen* currentScreen = QGuiAppCurrentScreen().currentScreen();
@@ -118,8 +126,11 @@ bool PinWidget::scrollEvent(QWheelEvent* event)
         m_expanding = m_currentStepScaleFactor >= 1.0;
     }
 #if defined(Q_OS_MACOS)
-    // ScrollEnd is currently supported only on Mac OSX
-    if (phase == Qt::ScrollPhase::ScrollEnd) {
+    // ScrollEnd is currently supported only on Mac OSX. A mouse wheel sends
+    // NoScrollPhase events and never a ScrollEnd, so each wheel step is
+    // committed right away; otherwise a later pinch would discard it.
+    if (phase == Qt::ScrollPhase::ScrollEnd ||
+        phase == Qt::ScrollPhase::NoScrollPhase) {
 #else
     else {
 #endif

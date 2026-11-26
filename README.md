@@ -1,13 +1,14 @@
 <div align="center">
   <p>
     <h1>
-      <a href="https://github.com/flameshot-org/flameshot">
-        <img src="data/img/app/org.flameshot.Flameshot.svg" alt="Flameshot" />
+      <a href="https://github.com/tulevikupats/le-snap">
+        <img src="data/img/app/lesnap-logo-1024.png" alt="Le Snap" width="200" />
       </a>
       <br />
-      Flameshot
+      Le Snap
     </h1>
     <h4>Powerful yet simple to use screenshot software.</h4>
+    <p><b>Le Snap is a fork of <a href="https://github.com/flameshot-org/flameshot">Flameshot</a> focused on macOS fixes.</b></p>
   </p>
   <p>
     <a href="https://github.com/flameshot-org/flameshot/actions?query=workflow%3APackaging%28Linux%29">

@@ -29,6 +29,9 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QSettings>
 #include <QLibraryInfo>
 #include <QNetworkProxyFactory>
 #include <QSharedMemory>
@@ -94,7 +97,7 @@ int requestCaptureAndWait(const CaptureRequest& req)
 
 QSharedMemory* guiMutexLock()
 {
-    QString key = "org.flameshot.Flameshot-" APP_VERSION;
+    QString key = "org.lesnap.LeSnap-" APP_VERSION;
     auto* shm = new QSharedMemory(key);
 #ifdef Q_OS_UNIX
     // Destroy shared memory if the last instance crashed on Unix
@@ -149,11 +152,11 @@ void configureTranslation(QTranslator& translator, QTranslator& qtTranslator)
         if (ConfigHandler().uiLanguage() == QStringLiteral("auto")) {
             QLocale l;
             qWarning() << QStringLiteral(
-                            "No Flameshot translation found for %1")
+                            "No Le Snap translation found for %1")
                             .arg(l.uiLanguages().join(", "));
         } else {
             qWarning() << QStringLiteral(
-                            "No Flameshot translation found for %1")
+                            "No Le Snap translation found for %1")
                             .arg(ConfigHandler().uiLanguage());
         }
     }
@@ -212,6 +215,29 @@ void reinitializeAsQApplication(int& argc,
     configureApp(true, translator, qtTranslator);
 }
 
+// Le Snap is a fork of Flameshot and uses its own config file so both can be
+// installed side by side. On first run, copy the user's Flameshot settings.
+static void migrateFlameshotConfig()
+{
+#ifndef USE_PORTABLE_CONFIG
+    const QString newPath = QSettings(QSettings::IniFormat,
+                                      QSettings::UserScope,
+                                      QCoreApplication::organizationName(),
+                                      QCoreApplication::applicationName())
+                              .fileName();
+    const QString oldPath = QSettings(QSettings::IniFormat,
+                                      QSettings::UserScope,
+                                      QStringLiteral("flameshot"),
+                                      QStringLiteral("flameshot"))
+                              .fileName();
+    if (QFile::exists(newPath) || !QFile::exists(oldPath)) {
+        return;
+    }
+    QDir().mkpath(QFileInfo(newPath).absolutePath());
+    QFile::copy(oldPath, newPath);
+#endif
+}
+
 int main(int argc, char* argv[])
 {
 
@@ -221,8 +247,10 @@ int main(int argc, char* argv[])
     qRegisterMetaType<QList<int>>();
 
     QCoreApplication::setApplicationVersion(APP_VERSION);
-    QCoreApplication::setApplicationName(QStringLiteral("flameshot"));
-    QCoreApplication::setOrganizationName(QStringLiteral("flameshot"));
+    QCoreApplication::setApplicationName(QStringLiteral("lesnap"));
+    QCoreApplication::setOrganizationName(QStringLiteral("lesnap"));
+    QGuiApplication::setApplicationDisplayName(QStringLiteral("Le Snap"));
+    migrateFlameshotConfig();
     QNetworkProxyFactory::setUseSystemConfiguration(true);
 
     // no arguments, just launch Flameshot
@@ -236,7 +264,7 @@ int main(int argc, char* argv[])
         auto signalDaemon = SignalDaemon();
 #endif
         auto kdsa =
-          KDSingleApplication(QStringLiteral("org.flameshot.Flameshot"));
+          KDSingleApplication(QStringLiteral("org.lesnap.LeSnap"));
 
         if (!kdsa.isPrimaryInstance() &&
             !ConfigHandler().allowMultipleGuiInstances()) {

@@ -99,6 +99,8 @@ public:
 
 private:
     void onWindowVisibilityChanged(QWindow::Visibility newVisibility);
+    void trackDockVisibility(QWindow* window,
+                             QWindow::Visibility newVisibility);
     int m_dockIconVisibleCount = 0;
 #endif
 

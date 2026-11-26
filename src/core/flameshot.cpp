@@ -8,52 +8,11 @@
 #endif
 
 #if defined(Q_OS_MACOS)
+#include "core/macosutils.h"
 #include <QWindow>
-#include <objc/message.h>
 
 namespace {
-
-constexpr long NSApplicationActivationPolicyRegular = 0;
-constexpr long NSApplicationActivationPolicyAccessory = 1;
-
-void setActivationPolicy(long policy)
-{
-    auto sharedApp = reinterpret_cast<id (*)(id, SEL)>(objc_msgSend);
-    auto setPolicy = reinterpret_cast<void (*)(id, SEL, long)>(objc_msgSend);
-    id nsApp = sharedApp(reinterpret_cast<id>(objc_getClass("NSApplication")),
-                         sel_registerName("sharedApplication"));
-    setPolicy(nsApp, sel_registerName("setActivationPolicy:"), policy);
-}
-
-void setActivationPolicyRegular()
-{
-    setActivationPolicy(NSApplicationActivationPolicyRegular);
-}
-
-void setActivationPolicyAccessory()
-{
-    setActivationPolicy(NSApplicationActivationPolicyAccessory);
-}
-
 constexpr const char* visibleInDockProperty = "_visibleInDock";
-
-// NSMainMenuWindowLevel (24) + 2: above the menu bar, its status items and
-// the Dock, but below pop-up menus so Qt menus remain visible.
-constexpr long captureWindowLevel = 26;
-
-// Qt::WindowStaysOnTopHint maps to NSFloatingWindowLevel, which is below the
-// menu bar and the Dock, so they would cover parts of the capture overlay.
-void raiseAboveMenuBar(QWidget* widget)
-{
-    auto getWindow = reinterpret_cast<id (*)(id, SEL)>(objc_msgSend);
-    auto setLevel = reinterpret_cast<void (*)(id, SEL, long)>(objc_msgSend);
-    auto nsView = reinterpret_cast<id>(widget->winId());
-    id nsWindow = getWindow(nsView, sel_registerName("window"));
-    if (nsWindow != nullptr) {
-        setLevel(nsWindow, sel_registerName("setLevel:"), captureWindowLevel);
-    }
-}
-
 } // namespace
 
 #include <CoreGraphics/CoreGraphics.h>
@@ -187,14 +146,33 @@ CaptureWidget* Flameshot::gui(const CaptureRequest& req)
 #ifdef Q_OS_WIN
         m_captureWindow->show();
 #elif defined(Q_OS_MACOS)
+        // Activate before showing: otherwise the first click on the overlay
+        // only activates the window and no selection starts.
+        MacOSUtils::activateForCapture();
+        connect(m_captureWindow,
+                &QObject::destroyed,
+                this,
+                []() { MacOSUtils::restoreFocusAfterCapture(); });
         if (ConfigHandler().useNativeFullscreen()) {
             m_captureWindow->showFullScreen();
         } else {
+            // Create the native window first so its collection behavior is
+            // set before it is ordered in (avoids a Space switch).
+            m_captureWindow->winId();
+            MacOSUtils::prepareOverlayWindow(m_captureWindow);
             m_captureWindow->show();
-            raiseAboveMenuBar(m_captureWindow);
         }
         m_captureWindow->activateWindow();
         m_captureWindow->raise();
+        if (qEnvironmentVariableIsSet("LESNAP_DEBUG")) {
+            qWarning().noquote()
+              << QStringLiteral("[lesnap] overlay=%1x%2+%3+%4 fullscreen=%5")
+                   .arg(m_captureWindow->width())
+                   .arg(m_captureWindow->height())
+                   .arg(m_captureWindow->x())
+                   .arg(m_captureWindow->y())
+                   .arg(m_captureWindow->isFullScreen());
+        }
 #else
         m_captureWindow->showFullScreen();
 //        m_captureWindow->show(); // For CaptureWidget Debugging under Linux
@@ -351,24 +329,35 @@ void Flameshot::history()
 #if defined(Q_OS_MACOS)
 void Flameshot::onWindowVisibilityChanged(QWindow::Visibility newVisibility)
 {
-    auto* qw = qobject_cast<QWindow*>(sender());
+    trackDockVisibility(qobject_cast<QWindow*>(sender()), newVisibility);
+}
+
+void Flameshot::trackDockVisibility(QWindow* qw,
+                                    QWindow::Visibility newVisibility)
+{
     if (!qw) {
         return;
     }
 
+    const bool windowTrackedInDock =
+      qw->property(visibleInDockProperty).toBool();
     if (newVisibility == QWindow::Hidden) {
+        // Hidden can be reported more than once (hide, then destroy). Only
+        // count windows we actually counted as visible, or the counter goes
+        // negative and the Dock icon never disappears again.
+        if (!windowTrackedInDock) {
+            return;
+        }
         qw->setProperty(visibleInDockProperty, false);
         --m_dockIconVisibleCount;
-        if (m_dockIconVisibleCount == 0) {
-            setActivationPolicyAccessory();
+        if (m_dockIconVisibleCount <= 0) {
+            m_dockIconVisibleCount = 0;
+            MacOSUtils::setDockIconVisible(false);
         }
-    } else {
-        bool windowTrackedInDock = qw->property(visibleInDockProperty).toBool();
-        if (!windowTrackedInDock) {
-            qw->setProperty(visibleInDockProperty, true);
-            ++m_dockIconVisibleCount;
-            setActivationPolicyRegular();
-        }
+    } else if (!windowTrackedInDock) {
+        qw->setProperty(visibleInDockProperty, true);
+        ++m_dockIconVisibleCount;
+        MacOSUtils::setDockIconVisible(true);
     }
 }
 
@@ -379,10 +368,14 @@ void Flameshot::showDockIcon(QWidget* w)
         return;
     }
 
+    // Callers connect after show(), so the initial "visible" change has
+    // already been emitted; account for it here.
+    trackDockVisibility(qw, qw->visibility());
     connect(qw,
             &QWindow::visibilityChanged,
             this,
-            &Flameshot::onWindowVisibilityChanged);
+            &Flameshot::onWindowVisibilityChanged,
+            Qt::UniqueConnection);
 }
 #endif
 

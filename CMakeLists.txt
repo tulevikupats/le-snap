@@ -4,12 +4,17 @@ cmake_minimum_required(VERSION 3.22)
 set(FLAMESHOT_VERSION 15.0.0)
 
 # Flameshot-org
-set(GIT_API_URL "https://api.github.com/repos/flameshot-org/flameshot/releases/latest")
+set(GIT_API_URL "https://api.github.com/repos/tulevikupats/le-snap/releases/latest")
 
 project(
   flameshot
   VERSION ${FLAMESHOT_VERSION}
   LANGUAGES CXX)
+
+if (APPLE)
+  # macOS-only Objective-C++ glue (src/core/macosutils.mm)
+  enable_language(OBJCXX)
+endif ()
 set(PROJECT_NAME_CAPITALIZED "Flameshot")
 
 include(FetchContent)

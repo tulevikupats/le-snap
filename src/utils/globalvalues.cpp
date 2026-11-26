@@ -16,7 +16,7 @@ int GlobalValues::buttonBaseSize()
 
 QString GlobalValues::versionInfo()
 {
-    return QStringLiteral("Flameshot " APP_VERSION " (" FLAMESHOT_GIT_HASH ")"
+    return QStringLiteral("Le Snap " APP_VERSION " (" FLAMESHOT_GIT_HASH ")"
                           "\nCompiled with Qt " QT_VERSION_STR);
 }
 
@@ -25,7 +25,7 @@ QString GlobalValues::iconPath()
 #if USE_MONOCHROME_ICON
     return QString(":img/app/flameshot.monochrome.svg");
 #else
-    return { ":img/app/flameshot.svg" };
+    return { ":img/app/lesnap-icon.png" };
 #endif
 }
 
@@ -34,23 +34,18 @@ QString GlobalValues::iconPathPNG()
 #if USE_MONOCHROME_ICON
     return QString(":img/app/flameshot.monochrome.png");
 #else
-    return { ":img/app/flameshot.png" };
+    return { ":img/app/lesnap-icon.png" };
 #endif
 }
 
 QString GlobalValues::trayIconPath()
 {
-#if USE_MONOCHROME_ICON
 #if defined(Q_OS_MACOS)
-    auto currentMacOsVersion = QOperatingSystemVersion::current();
-    if (currentMacOsVersion >= QOperatingSystemVersion::MacOSBigSur) {
-        return { ":img/app/flameshot.mask.png" };
-    } else {
-        return { ":img/app/flameshot.monochrome.png" };
-    }
-#else
+    // Menu bar template image (black + alpha); TrayIcon marks it as a mask so
+    // macOS tints it for light/dark menu bars. QIcon picks up the @2x file.
+    return { ":img/app/lesnap-tray.png" };
+#elif USE_MONOCHROME_ICON
     return { ":img/app/flameshot.monochrome.png" };
-#endif
 #else
     return { ":img/app/flameshot.png" };
 #endif

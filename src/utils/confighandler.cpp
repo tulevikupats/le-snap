@@ -19,14 +19,16 @@
 #include <stdexcept>
 
 #if defined(Q_OS_MACOS)
-#include <QProcess>
+#include "core/macosutils.h"
 #endif
 
 // HELPER FUNCTIONS
 
 bool verifyLaunchFile()
 {
-#if defined(Q_OS_UNIX)
+#if defined(Q_OS_MACOS)
+    bool res = MacOSUtils::launchAtLoginEnabled();
+#elif defined(Q_OS_UNIX)
     QString path = QStandardPaths::locate(QStandardPaths::GenericConfigLocation,
                                           "autostart/",
                                           QStandardPaths::LocateDirectory) +
@@ -277,38 +279,15 @@ bool ConfigHandler::startupLaunch()
 
 void ConfigHandler::setStartupLaunch(const bool start)
 {
-    if (start == value(QStringLiteral("startupLaunch")).toBool()) {
+    // Also compare with the real OS state: startupLaunch() calls this to
+    // repair a mismatch, which an early return on the stored value blocked.
+    if (start == value(QStringLiteral("startupLaunch")).toBool() &&
+        start == verifyLaunchFile()) {
         return;
     }
     setValue(QStringLiteral("startupLaunch"), start);
 #if defined(Q_OS_MACOS)
-    /* TODO - there should be more correct way via API, but didn't find it
-     without extra dependencies, there should be something like that:
-     https://stackoverflow.com/questions/3358410/programmatically-run-at-startup-on-mac-os-x
-     But files with this features differs on different MacOS versions and it
-     doesn't work not on a BigSur at lease.
-     */
-    QProcess process;
-    if (start) {
-        process.start("osascript",
-                      QStringList()
-                        << "-e"
-                        << "tell application \"System Events\" to make login "
-                           "item at end with properties {name: "
-                           "\"Flameshot\",path:\"/Applications/"
-                           "flameshot.app\", hidden:false}");
-    } else {
-        process.start("osascript",
-                      QStringList() << "-e"
-                                    << "tell application \"System Events\" to "
-                                       "delete login item \"Flameshot\"");
-    }
-    if (!process.waitForFinished()) {
-        qWarning() << "Login items is changed. " << process.errorString();
-    } else {
-        qWarning() << "Unable to change login items, error:"
-                   << process.readAll();
-    }
+    MacOSUtils::setLaunchAtLogin(start);
 #elif defined(Q_OS_UNIX)
     QString path =
       QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) +
@@ -384,6 +363,10 @@ void ConfigHandler::setToolSize(CaptureTool::Type toolType, int size)
         // the shared bucket, which is what toolSize() returns for NONE.
         setDrawThickness(size);
     }
+    // QSettings only flushes from the event loop or on destruction. The daemon
+    // can exit (autoCloseIdleDaemon, quit from the tray) before either runs,
+    // which silently dropped the new size. Write it out now.
+    m_settings.sync();
 }
 
 int ConfigHandler::toolSize(CaptureTool::Type toolType)
